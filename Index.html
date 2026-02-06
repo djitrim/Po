@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Web Pocket Operator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<style>
+  :root {
+    --bg: #111;
+    --fg: #f5f5f5;
+    --accent: #ffcc33;
+    --accent-muted: #444;
+    --step-on: #ffcc33;
+    --step-off: #222;
+    --step-active: #ffffff;
+    --btn-bg: #222;
+    --btn-active: #444;
+    --font-main: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+             env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-main);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+  }
+
+  .title {
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .bpm {
+    font-size: 12px;
+    opacity: 0.8;
+  }
+
+  .screen {
+    border-radius: 8px;
+    border: 1px solid #333;
+    background: radial-gradient(circle at 20% 20%, #333 0, #111 60%);
+    padding: 10px;
+    min-height: 80px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .screen-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .screen-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    opacity: 0.8;
+  }
+
+  .screen-value {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .transport {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .btn {
+    flex: 1;
+    border-radius: 999px;
+    border: 1px solid #333;
+    background: var(--btn-bg);
+    color: var(--fg);
+    font-size: 14px;
+    padding: 10px 0;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    user-select: none;
+  }
+
+  .btn:active {
+    background: var(--btn-active);
+  }
+
+  .btn-small {
+    font-size: 11px;
+    padding: 6px 0;
+  }
+
+  .grid {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .row-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    opacity: 0.8;
+    width: 40px;
+  }
+
+  .step-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+    flex: 1;
+  }
+
+  .step {
+    aspect-ratio: 1 / 1;
+    border-radius: 4px;
+    border: 1px solid #333;
+    background: var(--step-off);
+    position: relative;
+    user-select: none;
+  }
+
+  .step.on {
+    background: var(--step-on);
+  }
+
+  .step.active {
+    box-shadow: 0 0 0 2px var(--step-active);
+  }
+
+  .step::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 3px;
+    border: 1px solid rgba(0,0,0,0.4);
+  }
+
+  .bottom-bar {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .bottom-bar .btn {
+    font-size: 11px;
+  }
+
+  @media (max-width: 400px) {
+    .screen-value {
+      font-size: 16px;
+    }
+    .btn {
+      font-size: 12px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="title">PO‑WEB</div>
+    <div class="bpm">BPM: <span id="bpmDisplay">120</span></div>
+  </div>
+
+  <div class="screen">
+    <div class="screen-row">
+      <div class="screen-label">Pattern</div>
+      <div class="screen-value" id="patternName">A‑01</div>
+    </div>
+    <div class="screen-row">
+      <div class="screen-label">Step</div>
+      <div class="screen-value" id="stepDisplay">‑‑</div>
+    </div>
+    <div class="transport">
+      <div class="btn" id="playBtn">Play</div>
+      <div class="btn" id="stopBtn">Stop</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="step-row">
+      <div class="row-label">Kick</div>
+      <div class="steps" data-voice="kick"></div>
+    </div>
+    <div class="step-row">
+      <div class="row-label">Snare</div>
+      <div class="steps" data-voice="snare"></div>
+    </div>
+    <div class="step-row">
+      <div class="row-label">Hat</div>
+      <div class="steps" data-voice="hat"></div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="btn btn-small" id="bpmDown">‑</div>
+    <div class="btn btn-small" id="bpmUp">+</div>
+    <div class="btn btn-small" id="clearBtn">Clear</div>
+  </div>
+</div>
+
+<script>
+  // --- Audio setup ---
+  let audioCtx = null;
+  function ensureAudioContext() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+  }
+
+  function playKick(time) {
+    const ctx = audioCtx;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(120, time);
+    osc.frequency.exponentialRampToValueAtTime(40, time + 0.15);
+
+    gain.gain.setValueAtTime(1, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
+
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(time);
+    osc.stop(time + 0.2);
+  }
+
+  function playSnare(time) {
+    const ctx = audioCtx;
+    const bufferSize = ctx.sampleRate * 0.2;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "highpass";
+    filter.frequency.value = 1000;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.8, time);
+    gain.gain.exponentialRampToValueAtTime(0.01, time + 0.2);
+
+    noise.connect(filter).connect(gain).connect(ctx.destination);
+    noise.start(time);
+    noise.stop(time + 0.2);
+  }
+
+  function playHat(time) {
+    const ctx = audioCtx;
+    const bufferSize = ctx.sampleRate * 0.05;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "highpass";
+    filter.frequency.value = 5000;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.5, time);
+    gain.gain.exponentialRampToValueAtTime(0.01, time + 0.05);
+
+    noise.connect(filter).connect(gain).connect(ctx.destination);
+    noise.start(time);
+    noise.stop(time + 0.05);
+  }
+
+  function triggerVoice(voice, time) {
+    if (!audioCtx) return;
+    if (voice === "kick") playKick(time);
+    if (voice === "snare") playSnare(time);
+    if (voice === "hat") playHat(time);
+  }
+
+  // --- Sequencer state ---
+  const stepsPerPattern = 16;
+  let bpm = 120;
+  let isPlaying = false;
+  let currentStep = 0;
+  let nextNoteTime = 0;
+  let schedulerId = null;
+
+  const pattern = {
+    kick: new Array(stepsPerPattern).fill(false),
+    snare: new Array(stepsPerPattern).fill(false),
+    hat: new Array(stepsPerPattern).fill(false),
+  };
+
+  const bpmDisplay = document.getElementById("bpmDisplay");
+  const stepDisplay = document.getElementById("stepDisplay");
+  const playBtn = document.getElementById("playBtn");
+  const stopBtn = document.getElementById("stopBtn");
+  const bpmUp = document.getElementById("bpmUp");
+  const bpmDown = document.getElementById("bpmDown");
+  const clearBtn = document.getElementById("clearBtn");
+
+  // --- Build step grid ---
+  const stepContainers = document.querySelectorAll(".steps");
+  stepContainers.forEach(container => {
+    const voice = container.dataset.voice;
+    for (let i = 0; i < stepsPerPattern; i++) {
+      const step = document.createElement("div");
+      step.className = "step";
+      step.dataset.voice = voice;
+      step.dataset.index = i;
+      step.addEventListener("touchstart", toggleStep, { passive: true });
+      step.addEventListener("click", toggleStep);
+      container.appendChild(step);
+    }
+  });
+
+  function toggleStep(e) {
+    e.preventDefault();
+    const step = e.currentTarget;
+    const voice = step.dataset.voice;
+    const index = parseInt(step.dataset.index, 10);
+    pattern[voice][index] = !pattern[voice][index];
+    step.classList.toggle("on", pattern[voice][index]);
+  }
+
+  function updateBpmDisplay() {
+    bpmDisplay.textContent = bpm;
+  }
+
+  function clearPattern() {
+    Object.keys(pattern).forEach(voice => {
+      pattern[voice].fill(false);
+    });
+    document.querySelectorAll(".step").forEach(step => {
+      step.classList.remove("on");
+    });
+  }
+
+  // --- Sequencer scheduling ---
+  function nextStepTime() {
+    const secondsPerBeat = 60 / bpm;
+    return secondsPerBeat / 4; // 16th notes
+  }
+
+  function scheduleStep(stepIndex, time) {
+    Object.keys(pattern).forEach(voice => {
+      if (pattern[voice][stepIndex]) {
+        triggerVoice(voice, time);
+      }
+    });
+    highlightStep(stepIndex);
+  }
+
+  function highlightStep(stepIndex) {
+    stepDisplay.textContent = (stepIndex + 1).toString().padStart(2, "0");
+    document.querySelectorAll(".step").forEach(step => {
+      const idx = parseInt(step.dataset.index, 10);
+      step.classList.toggle("active", idx === stepIndex);
+    });
+  }
+
+  function scheduler() {
+    if (!isPlaying || !audioCtx) return;
+
+    while (nextNoteTime < audioCtx.currentTime + 0.1) {
+      scheduleStep(currentStep, nextNoteTime);
+      nextNoteTime += nextStepTime();
+      currentStep = (currentStep + 1) % stepsPerPattern;
+    }
+    schedulerId = requestAnimationFrame(scheduler);
+  }
+
+  function start() {
+    ensureAudioContext();
+    if (!audioCtx) return;
+    if (isPlaying) return;
+    isPlaying = true;
+    currentStep = 0;
+    nextNoteTime = audioCtx.currentTime + 0.05;
+    scheduler();
+  }
+
+  function stop() {
+    isPlaying = false;
+    if (schedulerId) cancelAnimationFrame(schedulerId);
+    schedulerId = null;
+    stepDisplay.textContent = "‑‑";
+    document.querySelectorAll(".step").forEach(step => {
+      step.classList.remove("active");
+    });
+  }
+
+  // --- UI events ---
+  playBtn.addEventListener("click", start);
+  playBtn.addEventListener("touchstart", e => { e.preventDefault(); start(); }, { passive: false });
+
+  stopBtn.addEventListener("click", stop);
+  stopBtn.addEventListener("touchstart", e => { e.preventDefault(); stop(); }, { passive: false });
+
+  bpmUp.addEventListener("click", () => { bpm = Math.min(240, bpm + 5); updateBpmDisplay(); });
+  bpmDown.addEventListener("click", () => { bpm = Math.max(40, bpm - 5); updateBpmDisplay(); });
+
+  bpmUp.addEventListener("touchstart", e => { e.preventDefault(); bpm = Math.min(240, bpm + 5); updateBpmDisplay(); }, { passive: false });
+  bpmDown.addEventListener("touchstart", e => { e.preventDefault(); bpm = Math.max(40, bpm - 5); updateBpmDisplay(); }, { passive: false });
+
+  clearBtn.addEventListener("click", clearPattern);
+  clearBtn.addEventListener("touchstart", e => { e.preventDefault(); clearPattern(); }, { passive: false });
+
+  updateBpmDisplay();
+</script>
+</body>
+</html>
